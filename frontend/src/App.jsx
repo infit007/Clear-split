@@ -9,6 +9,7 @@ import {
   normalizeSeedResult,
   normalizeClearResult,
 } from './graft-normalize.js'
+import { queryPolicyAndLedger } from './policy-rag.js'
 import './App.css'
 
 /* ------------------------------------------------------------------ *
@@ -303,6 +304,8 @@ export default function App() {
   const [copiedPlan, setCopiedPlan] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [hoveredCat, setHoveredCat] = useState(null)
+  const [qaInput, setQaInput] = useState('Any policy violations?')
+  const [qaQuestion, setQaQuestion] = useState('Any policy violations?')
 
   const [form, setForm] = useState({
     title: '',
@@ -516,6 +519,19 @@ export default function App() {
 
   const highestCategory = categoryBreakdown[0] || null
   const avgExpense = expenses.length > 0 ? totalSpend / expenses.length : 0
+  const qaResult = queryPolicyAndLedger(qaQuestion, summary, budgetNum)
+
+  const handleQaSubmit = (e) => {
+    e.preventDefault()
+    const next = qaInput.trim()
+    if (!next) return
+    setQaQuestion(next)
+  }
+
+  const handleQuickPrompt = (prompt) => {
+    setQaInput(prompt)
+    setQaQuestion(prompt)
+  }
 
   const handleCopyPlan = async () => {
     if (!settlements.length) return
@@ -760,6 +776,64 @@ export default function App() {
                 <ExpenseTrendChart expenses={expenses} />
               </section>
             </div>
+
+            {/* Policy & Ledger Q&A (Local RAG over live Graftcode data) */}
+            <section className="card panel qa-panel">
+              <div className="panel-head panel-head--wrap">
+                <div className="panel-title-group">
+                  <h2>Ask ClearSplit (Policy &amp; Ledger Q&amp;A)</h2>
+                  <span className="chip">Local RAG</span>
+                </div>
+                <div className="filter-pills" aria-label="Quick policy prompts">
+                  {[
+                    'Any policy violations?',
+                    'Who owes whom right now?',
+                    'Check food & duplicate spend',
+                  ].map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      className={`filter-pill ${qaQuestion === prompt ? 'is-active' : ''}`}
+                      onClick={() => handleQuickPrompt(prompt)}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <form className="qa-form" onSubmit={handleQaSubmit}>
+                <input
+                  type="text"
+                  className="qa-input"
+                  placeholder="Ask about travel caps, meal limits, duplicates, or who owes whom…"
+                  value={qaInput}
+                  onChange={(e) => setQaInput(e.target.value)}
+                  aria-label="Ask policy and ledger question"
+                />
+                <button type="submit" className="btn btn--amber">
+                  Ask
+                </button>
+              </form>
+
+              <div className="qa-answer num">{qaResult.answer}</div>
+
+              <div className="qa-sources">
+                <span className="field-label">Retrieved Sources</span>
+                <div className="qa-source-pills">
+                  {qaResult.retrievedPolicies.map((pol) => (
+                    <span key={pol.id} className="qa-source-pill qa-source-pill--pol" title={pol.text}>
+                      <strong>{pol.id}</strong> {pol.title}
+                    </span>
+                  ))}
+                  {qaResult.matchedExpenses.map((exp) => (
+                    <span key={exp.id} className="qa-source-pill num">
+                      {exp.title} · {formatMoney(exp.amount)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </section>
 
             {/* Bottom Preview: Recent 5 Transactions */}
             <section className="card panel">

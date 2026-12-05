@@ -19,6 +19,7 @@ HTTP endpoint, controller, or `fetch()` call**.
 | Duplicate expenses logged twice | Backend compares **amount + category within 24h** and returns a `duplicate` alert |
 | Silent budget blowouts | Live **Budget Used %** bar (green < 80%, amber ≥ 80%, red > 100%) with `budget` alerts at 80% / 100% |
 | One-off spending spikes | Any single expense **> 40% of budget** triggers a `spike` alert |
+| Policy & Ledger Q&A | Local retrieval (`frontend/src/policy-rag.js`) over `POL-01`–`POL-05` spending policies + live Graftcode RPC ledger data, citing exact `₹` figures and retrieved sources |
 | Reconciling a messy ledger | One-click **Seed Demo Data** (4 realistic expenses incl. a duplicate pair) and **Clear All** |
 
 ---
@@ -145,6 +146,7 @@ splitguard/
     ├── .env.example        # VITE_GRAFT_HOST
     └── src/
         ├── App.jsx         # UI + Graftcode wiring (no fetch/axios)
-        ├── App.css         # fintech-style UI
+        ├── policy-rag.js   # Local policy & ledger RAG over live RPC data
+        ├── App.css         # ezBookkeeping-inspired dark ledger UI
         └── index.css       # design tokens
 ```
