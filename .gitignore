@@ -5,3 +5,4 @@ dist/
 backend/data.json
 backend/gg.exe
 *.zip
+.graftcode/
