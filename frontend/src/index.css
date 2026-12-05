@@ -1,0 +1,79 @@
+/* ---------- SplitGuard design tokens + base (ezBookkeeping Dark Ledger) ---------- */
+
+:root {
+  --bg: #121212;
+  --topbar: #181818;
+  --surface: #1b1b1b;
+  --surface-2: #222222;
+  --surface-3: #262626;
+  --border: #2a2a2a;
+  --border-strong: #383838;
+
+  --text: #c8c8c8;
+  --text-strong: #ececec;
+  --muted: #8c8c8c;
+
+  --amber: #e2a05f;
+  --amber-hover: #ebb074;
+  --amber-soft: rgba(226, 160, 95, 0.14);
+
+  --coral: #d95f59;
+  --coral-soft: rgba(217, 95, 89, 0.14);
+
+  --sage: #4cb382;
+  --sage-soft: rgba(76, 179, 130, 0.14);
+
+  --radius: 9px;
+  --radius-sm: 7px;
+
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text-strong);
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 0.85em;
+}

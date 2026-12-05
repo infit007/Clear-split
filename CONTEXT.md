@@ -1,0 +1,35 @@
+# SplitGuard — Context & Progress Log
+
+## Project
+**SplitGuard** — Solo Hackathon entry for *"Build Without APIs – Powered by Graftcode"*.
+
+A real-time expense & bill-splitting co-pilot: tracks group expenses, computes fair
+splits and settlements, and triggers budget & duplicate-expense alerts — with
+**zero REST APIs** between frontend and backend.
+
+## Stack
+- **Backend** — `backend/`: plain Node.js CommonJS module, Graftcode Receiver hosted via `gg ./package.json` (Docker or local `gg` binary). Business logic exposed as static methods on `SplitGuardService`.
+- **Frontend** — `frontend/`: React (Vite) Graftcode Caller. Uses the Vision-provided install command for `@graft/npm-splitguard-service`; `GraftConfig` shape verified from the installed package source (Task 2 complete).
+
+## Strict Rules
+1. **Zero REST APIs** — no Express, Fastify, Koa, HTTP endpoints, or `fetch()`/`axios` calls between frontend and backend.
+2. **Backend exposes static methods** on `SplitGuardService` in `backend/index.js` using only portable types: strings, numbers, booleans, arrays, and plain objects (no streams, framework types, or non-serializable objects).
+3. **Never commit secrets** — no `.env`, `GC_PROJECT_KEY`, API keys, or credentials in the repo.
+4. **Never guess Graftcode integration details** — `@graft/...` package names, install commands, and `GraftConfig` shapes come from Graftcode Vision in Task 2, never from guesswork.
+
+## Task Status
+- [x] Step 1 — `CONTEXT.md`
+- [x] Step 2 — `.gitignore` + `.env.example`
+- [x] Step 3 — `backend/` receiver (`package.json`, `store.js`, `index.js`, `Dockerfile`, `test-local.js`)
+- [x] Step 4 — Ran `node backend/test-local.js` (zero errors), logged history, Docker commands printed
+- [x] Task 2 — Frontend (Vision install command used; `GraftConfig` verified from package source; build passes)
+
+## History Log
+- **Step 1** — Created `CONTEXT.md` with project overview, stack, strict rules, and this log.
+- **Step 2** — Added `.gitignore` (`node_modules/`, `.env`, `dist/`, `.vite/`, `backend/data.json`) and `.env.example` (`GC_PROJECT_KEY`, `VITE_GRAFT_HOST=ws://localhost/ws`).
+- **Step 3** — Built `backend/` Graftcode Receiver: `package.json` (zero deps), `store.js` (JSON persistence, auto-init empty array), `index.js` (`SplitGuardService` static methods: `addExpense`, `getDashboardSummary`, `deleteExpense`, `seedDemoData`, `clearAllExpenses`), `Dockerfile` (node:24 + gg), `test-local.js`.
+- **Step 4** — Ran `node backend/test-local.js`: **zero errors**. Verified: seed (4 expenses), duplicate alert (320 Food within 24h), spike logic, dashboard summary (totalSpend 7970, 79.7% of 10000, balances + settlements correct), delete. Backend ready for `gg` Gateway.
+- **Task 2** — Built `frontend/` (React + Vite, plain modern CSS). Updated `.gitignore` (+`backend/gg.exe`, `*.zip`). Installed `@graft/npm-splitguard-service@1.0.0` with the **exact Vision registry command**. **Inspected package source (no guessing):** exports `{ GraftConfig, SplitGuardService }` (ESM); `GraftConfig.host` static (default `"inmemory"`), `GraftConfig.stateless` static (default `false`), lazy `init()` on first call; static methods `addExpense`, `getDashboardSummary`, `deleteExpense`, `seedDemoData`, `clearAllExpenses`. Wired `GraftConfig.host = import.meta.env.VITE_GRAFT_HOST || "ws://localhost:80/ws"` + `GraftConfig.stateless = true` before any call. UI: header w/ badge + live connection pill + Seed/Clear, KPI row (Total Spend, editable budget, Budget Used % bar green/amber/red, Active Alerts), Smart Alerts panel, Add Expense form (default participants `Aarav, Priya, Rohan`, 5 categories), Split & Settlement (balances + From→To cards), Expense History (category pills + delete). Added `frontend/.env.example` and root `README.md` (judges setup + security note). **Verified:** `npm run build` → zero errors; grep confirms zero `fetch()`/`axios`/HTTP calls in `frontend/src`.
+- **Fix (Graftcode wire normalization)** — **Root cause:** Hypertube (`hypertube-nodejs-sdk`) serializes plain JS objects as `InvocationContext` (`getResultType() === 'Object'`) whose `retrieveArray()` yields a cons-list `[restIC, keyString, value]` down to `['Object']`. `addExpense` uses `GraftUtils.retrievePrimitiveArrayResult()` so it returns `[restIC, 'alerts', alertsArray]` (making `res[1]` the string `'alerts'`, explaining `(res[1] ?? []).map is not a function`), while `getDashboardSummary`, `deleteExpense`, `seedDemoData`, and `clearAllExpenses` use `GraftUtils.getValue()`, returning the `InvocationContext` itself; additionally `materialize()` previously capped recursion at depth 6 and did not decode cons-lists into plain objects (causing `normalizeSummary` to return `null` and `normalizeDeleteResult` to miss `deleted: false`). **Fix:** Updated `materialize()` in `frontend/src/graft-normalize.js` with `isInvocationContext`, `isConsArray`, and `unwrapConsObject` (and raised depth cap to 64) so all 5 `SplitGuardService` methods decode cleanly into plain JS objects/arrays. **Verified:** `npm --prefix frontend run build` passed with zero errors, and live WebSocket test against `ws://localhost:80/ws` asserted valid normalized outputs for `clearAllExpenses`, `seedDemoData`, `addExpense` (with and without alerts), `getDashboardSummary`, and `deleteExpense` (hit and miss).
+- **UI Upgrade (Obsidian Fintech)** — Upgraded `frontend/src/index.css`, `frontend/src/App.css`, and `frontend/src/App.jsx` with a restrained obsidian/slate fintech palette (zero neon glow, `tabular-nums` on all numeric figures, tightened copy, `Graftcode RPC • Zero REST` badge), compact single-line emerald Smart Alerts clear strip + left-accented alert cards, stacked Category Spend Breakdown bar with legend pills, upgraded Split & Settlement panel (net balance bars, positive/negative pills, distinct initials avatars on settlement cards, and **Copy Settlement Plan** clipboard button), and interactive Expense History (category filter pills, per-person split, and relative timestamps). Left `backend/`, `graft-normalize.js`, `GraftConfig`, and `SplitGuardService.*` untouched. **Verified:** `npm --prefix frontend run build` passed with zero errors.
+- **UI Redesign (ezBookkeeping Dark Ledger)** — Redesigned `frontend/src/index.css`, `frontend/src/App.css`, and `frontend/src/App.jsx` to match ezBookkeeping's warm dark charcoal (`#121212` / `#1b1b1b` / `#222222`), amber-gold (`#e2a05f`), coral-red (`#d95f59`), and sage (`#4cb382`) ledger aesthetic with `tabular-nums`. Added 3 client-side views (**Overview** with Budget & Spend Summary, Split & Settlement Summary + Copy Settlement Plan, Expense Category Ranking, pure-SVG Expense Trends area chart, and Recent 5 Transactions; **Transactions** with search + category filter pills + full ledger table; **Analytics** with summary sidebar + pure-SVG Donut chart & interactive legend table) plus a bottom-right **Add Expense** modal with a bold `₹ Amount` hero input. Kept `backend/`, `graft-normalize.js`, `GraftConfig`, and `SplitGuardService.*` untouched with zero added dependencies. **Verified:** `npm --prefix frontend run build` passed with zero errors.
