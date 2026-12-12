@@ -25,6 +25,8 @@ GraftConfig.stateless = true
 const CATEGORIES = ['Food', 'Travel', 'Stay', 'Utilities', 'Other']
 const FILTER_CATEGORIES = ['All', ...CATEGORIES]
 const DEFAULT_PARTICIPANTS = 'Aarav, Priya, Rohan'
+const COLD_START_RETRY_INTERVAL_MS = 4000
+const COLD_START_MAX_WAIT_MS = 60000
 
 const CATEGORY_COLORS = {
   Food: '#e2a05f',
@@ -293,6 +295,7 @@ export default function App() {
   const [rawSummary, setRawSummary] = useState(null)
   const [budget, setBudget] = useState(String(DEFAULT_BUDGET))
   const [conn, setConn] = useState('connecting') // connecting | live | offline
+  const [wakingUp, setWakingUp] = useState(false)
   const [busy, setBusy] = useState(null) // 'seed' | 'clear' | 'add' | 'del:<id>' | null
   const [notice, setNotice] = useState(null)
   const [error, setError] = useState(null)
@@ -327,6 +330,16 @@ export default function App() {
   const settlements = Array.isArray(summary.settlements) ? summary.settlements : []
   const allAlerts = [...localAlerts, ...summaryAlerts]
   const budgetNum = Number(budget) > 0 ? Number(budget) : DEFAULT_BUDGET
+  const budgetRef = useRef(budgetNum)
+  const connRef = useRef(conn)
+
+  useEffect(() => {
+    budgetRef.current = budgetNum
+  }, [budgetNum])
+
+  useEffect(() => {
+    connRef.current = conn
+  }, [conn])
   const budgetPercent = Number(summary.budgetPercent) || 0
   const totalSpend = Number(summary.totalSpend) || 0
   const barTone = budgetPercent > 100 ? 'coral' : budgetPercent >= 80 ? 'amber' : 'sage'
@@ -339,16 +352,51 @@ export default function App() {
         await SplitGuardService.getDashboardSummary(Number(budgetValue) || DEFAULT_BUDGET),
       )
       if (data) setRawSummary(data)
+      setWakingUp(false)
       setConn('live')
     } catch (err) {
+      setWakingUp(false)
       setConn('offline')
       setError(shortErr(err))
     }
   }, [])
 
   useEffect(() => {
-    refresh(DEFAULT_BUDGET)
-  }, [refresh])
+    let cancelled = false
+    let retryTimer = null
+    const startedAt = Date.now()
+
+    const connectWithRetry = async () => {
+      try {
+        const data = await normalizeSummary(
+          await SplitGuardService.getDashboardSummary(budgetRef.current || DEFAULT_BUDGET),
+        )
+        if (cancelled) return
+        if (data) setRawSummary(data)
+        setWakingUp(false)
+        setError(null)
+        setConn('live')
+      } catch (err) {
+        if (cancelled) return
+        if (Date.now() - startedAt < COLD_START_MAX_WAIT_MS) {
+          setConn('connecting')
+          setWakingUp(true)
+          retryTimer = setTimeout(connectWithRetry, COLD_START_RETRY_INTERVAL_MS)
+        } else {
+          setWakingUp(false)
+          setConn('offline')
+          setError(shortErr(err))
+        }
+      }
+    }
+
+    connectWithRetry()
+
+    return () => {
+      cancelled = true
+      if (retryTimer) clearTimeout(retryTimer)
+    }
+  }, [])
 
   const firstBudgetRun = useRef(true)
   useEffect(() => {
@@ -356,6 +404,7 @@ export default function App() {
       firstBudgetRun.current = false
       return
     }
+    if (connRef.current === 'connecting') return
     const t = setTimeout(() => refresh(budgetNum), 300)
     return () => clearTimeout(t)
   }, [budgetNum, refresh])
@@ -588,7 +637,9 @@ export default function App() {
               ? 'Gateway live'
               : conn === 'offline'
                 ? 'offline'
-                : 'Connecting…'}
+                : wakingUp
+                  ? 'Waking up Gateway… (retrying)'
+                  : 'Connecting…'}
           </span>
           <button className="btn btn--ghost" onClick={handleSeed} disabled={!!busy}>
             {busy === 'seed' ? 'Seeding…' : 'Seed Demo'}
