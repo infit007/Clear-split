@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@graft/npm-splitguard-service": "^1.0.0",
+    "@graft/npm-splitguard-service": "file:./vendor/graft-npm-splitguard-service-1.0.0.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
